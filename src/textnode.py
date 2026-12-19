@@ -1,12 +1,12 @@
 from enum import Enum
 
 class TextType(Enum):
-    PLAIN_TEXT = "text"
-    BOLD_TEXT = "bold"
-    ITALIC_TEXT = "italics"
-    CODE_TEXT = "code"
-    LINK_TEXT = "link"
-    IMAGE_TEXT = "image"
+    TEXT = "text"
+    BOLD = "bold"
+    ITALIC = "italic"
+    CODE = "code"
+    LINK = "link"
+    IMAGE = "image"
 
 
 class TextNode:
@@ -16,6 +16,9 @@ class TextNode:
         self.url = url
 
     def __eq__(self, other: "TextNode"):
+        if not isinstance(other, TextNode):
+            return False
+
         return (
             self.text == other.text and
             self.text_type == other.text_type and
