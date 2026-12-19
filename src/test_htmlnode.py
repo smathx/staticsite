@@ -1,6 +1,6 @@
 import unittest
 
-from htmlnode import HTMLNode, LeafNode
+from htmlnode import HTMLNode, LeafNode, ParentNode
 
 
 class TestHTMLNode(unittest.TestCase):
@@ -70,3 +70,83 @@ class TestLeafNode(unittest.TestCase):
     def test_leaf_to_html_no_tag(self):
         node = LeafNode(None, "Hello, world!")
         self.assertEqual(node.to_html(), "Hello, world!")
+
+
+class TestParentNode(unittest.TestCase):
+    def test_initialization(self):
+        child = LeafNode("span", "Hello")
+        node = ParentNode(tag="div", children=[child], props={"class": "container"})
+        self.assertEqual(node.tag, "div")
+        self.assertIsNone(node.value)
+        self.assertEqual(node.children, [child])
+        self.assertEqual(node.props, {"class": "container"})
+
+    def test_to_html(self):
+        child = LeafNode("span", "Hello")
+        node = ParentNode(tag="div", children=[child], props={"class": "container"})
+        self.assertEqual(
+            node.to_html(), '<div class="container"><span>Hello</span></div>'
+        )
+
+    def test_to_html_without_tag(self):
+        child = LeafNode("span", "Hello")
+        node = ParentNode(tag=None, children=[child])
+        with self.assertRaises(ValueError):
+            node.to_html()
+
+    def test_to_html_without_children(self):
+        node = ParentNode(tag="div", children=None)
+        with self.assertRaises(ValueError):
+            node.to_html()
+
+    def test_to_html_with_multiple_children(self):
+        child1 = LeafNode("span", "Hello")
+        child2 = LeafNode("span", "World")
+        node = ParentNode(tag="div", children=[child1, child2])
+        self.assertEqual(
+            node.to_html(), "<div><span>Hello</span><span>World</span></div>"
+        )
+
+    def test_to_html_with_children(self):
+        child_node = LeafNode("span", "child")
+        parent_node = ParentNode("div", [child_node])
+        self.assertEqual(parent_node.to_html(), "<div><span>child</span></div>")
+
+    def test_to_html_with_grandchildren(self):
+        grandchild_node = LeafNode("b", "grandchild")
+        child_node = ParentNode("span", [grandchild_node])
+        parent_node = ParentNode("div", [child_node])
+        self.assertEqual(
+            parent_node.to_html(),
+            "<div><span><b>grandchild</b></span></div>",
+        )
+
+    def test_to_html_many_children(self):
+        node = ParentNode(
+            "p",
+            [
+                LeafNode("b", "Bold text"),
+                LeafNode(None, "Normal text"),
+                LeafNode("i", "italic text"),
+                LeafNode(None, "Normal text"),
+            ],
+        )
+        self.assertEqual(
+            node.to_html(),
+            "<p><b>Bold text</b>Normal text<i>italic text</i>Normal text</p>",
+        )
+
+    def test_headings(self):
+        node = ParentNode(
+            "h2",
+            [
+                LeafNode("b", "Bold text"),
+                LeafNode(None, "Normal text"),
+                LeafNode("i", "italic text"),
+                LeafNode(None, "Normal text"),
+            ],
+        )
+        self.assertEqual(
+            node.to_html(),
+            "<h2><b>Bold text</b>Normal text<i>italic text</i>Normal text</h2>",
+        )
