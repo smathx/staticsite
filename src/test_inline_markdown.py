@@ -4,6 +4,7 @@ from inline_markdown import (
     split_nodes_delimiter,
     split_nodes_link,
     split_nodes_image,
+    text_to_textnodes,
 )
 from inline_markdown import extract_markdown_images, extract_markdown_links
 from textnode import TextNode, TextType
@@ -260,6 +261,42 @@ class TestInlineMarkdown(unittest.TestCase):
             ],
             new_nodes,
         )
+
+    def test_text_to_textnodes(self):
+        text = "This is **bold** and _italic_ and `code` and ![image](url) and [link](url2)"
+        nodes = text_to_textnodes(text)
+        expected = [
+            TextNode("This is ", TextType.TEXT),
+            TextNode("bold", TextType.BOLD),
+            TextNode(" and ", TextType.TEXT),
+            TextNode("italic", TextType.ITALIC),
+            TextNode(" and ", TextType.TEXT),
+            TextNode("code", TextType.CODE),
+            TextNode(" and ", TextType.TEXT),
+            TextNode("image", TextType.IMAGE, "url"),
+            TextNode(" and ", TextType.TEXT),
+            TextNode("link", TextType.LINK, "url2"),
+        ]
+        self.assertListEqual(nodes, expected)
+
+    def test_text_to_textnodes_complex(self):
+        text = "This is **text** with an _italic_ word and a `code block` and an ![obi wan image](https://i.imgur.com/fJRm4Vk.jpeg) and a [link](https://boot.dev)"
+        nodes = text_to_textnodes(text)
+        expected = [
+            TextNode("This is ", TextType.TEXT),
+            TextNode("text", TextType.BOLD),
+            TextNode(" with an ", TextType.TEXT),
+            TextNode("italic", TextType.ITALIC),
+            TextNode(" word and a ", TextType.TEXT),
+            TextNode("code block", TextType.CODE),
+            TextNode(" and an ", TextType.TEXT),
+            TextNode(
+                "obi wan image", TextType.IMAGE, "https://i.imgur.com/fJRm4Vk.jpeg"
+            ),
+            TextNode(" and a ", TextType.TEXT),
+            TextNode("link", TextType.LINK, "https://boot.dev"),
+        ]
+        self.assertListEqual(nodes, expected)
 
 
 if __name__ == "__main__":
