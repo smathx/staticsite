@@ -12,7 +12,7 @@ class TextType(Enum):
 
 
 class TextNode:
-    def __init__(self, text: str, text_type: TextType, url: str = None):
+    def __init__(self, text: str, text_type: TextType, url: str | None = None):
         self.text = text
         self.text_type = text_type
         self.url = url
@@ -42,10 +42,14 @@ def text_node_to_html_node(text_node: TextNode) -> LeafNode:
         case TextType.CODE:
             return LeafNode(tag="code", value=text_node.text)
         case TextType.LINK:
+            if text_node.url is None:
+                raise ValueError("Link text node must have a URL")
             return LeafNode(
                 tag="a", value=text_node.text, props={"href": text_node.url}
             )
         case TextType.IMAGE:
+            if text_node.url is None:
+                raise ValueError("Image text node must have a URL")
             return LeafNode(
                 tag="img", value="", props={"src": text_node.url, "alt": text_node.text}
             )

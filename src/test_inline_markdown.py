@@ -1,6 +1,10 @@
 import unittest
 
-from inline_markdown import split_nodes_delimiter
+from inline_markdown import (
+    split_nodes_delimiter,
+    split_nodes_link,
+    split_nodes_image,
+)
 from inline_markdown import extract_markdown_images, extract_markdown_links
 from textnode import TextNode, TextType
 
@@ -208,6 +212,54 @@ class TestInlineMarkdown(unittest.TestCase):
             ("to youtube", "https://www.youtube.com/@bootdotdev"),
         ]
         self.assertEqual(extract_markdown_links(text), expected)
+
+    def test_split_nodes_links(self):
+        node = TextNode(
+            "This is a [link](url) and another [link2](url2)", TextType.TEXT
+        )
+        new_nodes = split_nodes_link([node])
+        self.assertListEqual(
+            [
+                TextNode("This is a ", TextType.TEXT),
+                TextNode("link", TextType.LINK, "url"),
+                TextNode(" and another ", TextType.TEXT),
+                TextNode("link2", TextType.LINK, "url2"),
+            ],
+            new_nodes,
+        )
+
+    def test_split_nodes_images(self):
+        node = TextNode(
+            "This is an ![image](url) and another ![image2](url2)", TextType.TEXT
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode("This is an ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE, "url"),
+                TextNode(" and another ", TextType.TEXT),
+                TextNode("image2", TextType.IMAGE, "url2"),
+            ],
+            new_nodes,
+        )
+
+    def test_split_images(self):
+        node = TextNode(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png) and another ![second image](https://i.imgur.com/3elNhQu.png)",
+            TextType.TEXT,
+        )
+        new_nodes = split_nodes_image([node])
+        self.assertListEqual(
+            [
+                TextNode("This is text with an ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE, "https://i.imgur.com/zjjcJKZ.png"),
+                TextNode(" and another ", TextType.TEXT),
+                TextNode(
+                    "second image", TextType.IMAGE, "https://i.imgur.com/3elNhQu.png"
+                ),
+            ],
+            new_nodes,
+        )
 
 
 if __name__ == "__main__":

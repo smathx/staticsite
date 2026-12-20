@@ -85,6 +85,21 @@ class TestTextNode(unittest.TestCase):
             {"src": "https://www.boot.dev/image.png", "alt": "Alt text"},
         )
 
+    def test_link_and_image_require_url(self):
+        for text_type in (TextType.LINK, TextType.IMAGE):
+            with self.subTest(text_type=text_type):
+                with self.assertRaisesRegex(ValueError, "must have a URL"):
+                    text_node_to_html_node(TextNode("text", text_type))
+
+    def test_link_and_image_allow_empty_url(self):
+        for text_type, props in (
+            (TextType.LINK, {"href": ""}),
+            (TextType.IMAGE, {"src": "", "alt": "text"}),
+        ):
+            with self.subTest(text_type=text_type):
+                node = text_node_to_html_node(TextNode("text", text_type, ""))
+                self.assertEqual(node.props, props)
+
     def test_unknown_text_type(self):
         class UnknownTextType(Enum):
             UNKNOWN = "unknown"

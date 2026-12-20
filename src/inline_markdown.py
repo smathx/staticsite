@@ -2,6 +2,72 @@ import re
 from textnode import TextNode, TextType
 
 
+def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
+    new_nodes: list[TextNode] = []
+
+    for node in old_nodes:
+        if node.text_type != TextType.TEXT:
+            new_nodes.append(node)
+            continue
+
+        elements = extract_markdown_images(node.text)
+        if len(elements) == 0:
+            new_nodes.append(node)
+            continue
+
+        text_start = 0
+        for alt_text, url in elements:
+            # build the image we're looking for ???? flakey
+            image_text = f"![{alt_text}]({url})"
+            image_start = node.text.find(image_text, text_start)
+
+            # found text in front of image
+            if image_start > text_start:
+                new_nodes.append(
+                    TextNode(node.text[text_start:image_start], TextType.TEXT)
+                )
+
+            new_nodes.append(TextNode(alt_text, TextType.IMAGE, url))
+            text_start = image_start + len(image_text)
+
+        # append any remaining text after the last image
+        if text_start < len(node.text):
+            new_nodes.append(TextNode(node.text[text_start:], TextType.TEXT))
+
+    return new_nodes
+
+
+def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
+    new_nodes: list[TextNode] = []
+
+    for node in old_nodes:
+        if node.text_type != TextType.TEXT:
+            new_nodes.append(node)
+            continue
+
+        elements = extract_markdown_links(node.text)
+        text_start = 0
+        for alt_text, url in elements:
+            # build the link we're looking for ???? flakey
+            link_text = f"[{alt_text}]({url})"
+            link_start = node.text.find(link_text, text_start)
+
+            # found text in front of link
+            if link_start > text_start:
+                new_nodes.append(
+                    TextNode(node.text[text_start:link_start], TextType.TEXT)
+                )
+
+            new_nodes.append(TextNode(alt_text, TextType.LINK, url))
+            text_start = link_start + len(link_text)
+
+        # append any remaining text after the last link
+        if text_start < len(node.text):
+            new_nodes.append(TextNode(node.text[text_start:], TextType.TEXT))
+
+    return new_nodes
+
+
 def split_nodes_delimiter(
     old_nodes: list[TextNode], delimiter: str, text_type: TextType
 ) -> list[TextNode]:
