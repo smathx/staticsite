@@ -1,12 +1,86 @@
 import unittest
 
-from helper import (
-    split_nodes_delimiter,
-)
+from inline_markdown import split_nodes_delimiter
+from inline_markdown import extract_markdown_images, extract_markdown_links
 from textnode import TextNode, TextType
 
 
 class TestInlineMarkdown(unittest.TestCase):
+    def test_split_nodes_delimiter(self):
+        nodes = [TextNode("Hello **world**!", TextType.TEXT)]
+        result = split_nodes_delimiter(nodes, "**", TextType.BOLD)
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0].text, "Hello ")
+        self.assertEqual(result[0].text_type, TextType.TEXT)
+        self.assertEqual(result[1].text, "world")
+        self.assertEqual(result[1].text_type, TextType.BOLD)
+        self.assertEqual(result[2].text, "!")
+        self.assertEqual(result[2].text_type, TextType.TEXT)
+
+    def test_split_nodes_delimiter_unmatched(self):
+        nodes = [TextNode("Hello **world!", TextType.TEXT)]
+        with self.assertRaises(ValueError):
+            split_nodes_delimiter(nodes, "**", TextType.BOLD)
+
+    def test_split_nodes_delimiter_italic(self):
+        nodes = [TextNode("Hello _world_!", TextType.TEXT)]
+        result = split_nodes_delimiter(nodes, "_", TextType.ITALIC)
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0].text, "Hello ")
+        self.assertEqual(result[0].text_type, TextType.TEXT)
+        self.assertEqual(result[1].text, "world")
+        self.assertEqual(result[1].text_type, TextType.ITALIC)
+        self.assertEqual(result[2].text, "!")
+        self.assertEqual(result[2].text_type, TextType.TEXT)
+
+    def test_code(self):
+        nodes = [TextNode("Hello `world`!", TextType.TEXT)]
+        result = split_nodes_delimiter(nodes, "`", TextType.CODE)
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result[0].text, "Hello ")
+        self.assertEqual(result[0].text_type, TextType.TEXT)
+        self.assertEqual(result[1].text, "world")
+        self.assertEqual(result[1].text_type, TextType.CODE)
+        self.assertEqual(result[2].text, "!")
+        self.assertEqual(result[2].text_type, TextType.TEXT)
+
+    def test_multiple_delimiters(self):
+        nodes = [TextNode("Hello **bold** and _italic_!", TextType.TEXT)]
+        result_bold = split_nodes_delimiter(nodes, "**", TextType.BOLD)
+        result = split_nodes_delimiter(result_bold, "_", TextType.ITALIC)
+        self.assertEqual(len(result), 5)
+        self.assertEqual(result[0].text, "Hello ")
+        self.assertEqual(result[0].text_type, TextType.TEXT)
+        self.assertEqual(result[1].text, "bold")
+        self.assertEqual(result[1].text_type, TextType.BOLD)
+        self.assertEqual(result[2].text, " and ")
+        self.assertEqual(result[2].text_type, TextType.TEXT)
+        self.assertEqual(result[3].text, "italic")
+        self.assertEqual(result[3].text_type, TextType.ITALIC)
+        self.assertEqual(result[4].text, "!")
+        self.assertEqual(result[4].text_type, TextType.TEXT)
+
+    def test_split_nodes_delimiter_multiple_nodes(self):
+        nodes = [
+            TextNode("Hello **world**!", TextType.TEXT),
+            TextNode("This is _italic_ text.", TextType.TEXT),
+        ]
+        result_bold = split_nodes_delimiter(nodes, "**", TextType.BOLD)
+        result = split_nodes_delimiter(result_bold, "_", TextType.ITALIC)
+        self.assertEqual(len(result), 6)
+        self.assertEqual(result[0].text, "Hello ")
+        self.assertEqual(result[0].text_type, TextType.TEXT)
+        self.assertEqual(result[1].text, "world")
+        self.assertEqual(result[1].text_type, TextType.BOLD)
+        self.assertEqual(result[2].text, "!")
+        self.assertEqual(result[2].text_type, TextType.TEXT)
+        self.assertEqual(result[3].text, "This is ")
+        self.assertEqual(result[3].text_type, TextType.TEXT)
+        self.assertEqual(result[4].text, "italic")
+        self.assertEqual(result[4].text_type, TextType.ITALIC)
+        self.assertEqual(result[5].text, " text.")
+        self.assertEqual(result[5].text_type, TextType.TEXT)
+
     def test_delim_bold(self):
         node = TextNode("This is text with a **bolded** word", TextType.TEXT)
         new_nodes = split_nodes_delimiter([node], "**", TextType.BOLD)
@@ -85,6 +159,55 @@ class TestInlineMarkdown(unittest.TestCase):
             ],
             new_nodes,
         )
+
+    def test_extract_markdown_images(self):
+        text = "![alt](url) ![alt2](url2)"
+        expected = [("alt", "url"), ("alt2", "url2")]
+        self.assertEqual(extract_markdown_images(text), expected)
+
+    def test_extract_markdown_images2(self):
+        matches = extract_markdown_images(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png)"
+        )
+        self.assertListEqual([("image", "https://i.imgur.com/zjjcJKZ.png")], matches)
+
+    def test_extract_markdown_images_no_match(self):
+        matches = extract_markdown_images("This is text without any images")
+        self.assertListEqual([], matches)
+
+    def test_extract_markdown_images_multiple(self):
+        text = "![alt](url) ![alt2](url2) ![alt3](url3)"
+        expected = [("alt", "url"), ("alt2", "url2"), ("alt3", "url3")]
+        self.assertEqual(extract_markdown_images(text), expected)
+
+    def test_extract_markdown_links(self):
+        text = "[alt](url) [alt2](url2)"
+        expected = [("alt", "url"), ("alt2", "url2")]
+        self.assertEqual(extract_markdown_links(text), expected)
+
+    def test_extract_markdown_links_no_match(self):
+        matches = extract_markdown_links("This is text without any links")
+        self.assertListEqual([], matches)
+
+    def test_extract_markdown_links_multiple(self):
+        text = "[alt](url) [alt2](url2) [alt3](url3)"
+        expected = [("alt", "url"), ("alt2", "url2"), ("alt3", "url3")]
+        self.assertEqual(extract_markdown_links(text), expected)
+
+    def test_extract_markdown_links_with_images(self):
+        text = "![alt](url) [link](url2)"
+        expected_links = [("link", "url2")]
+        self.assertEqual(extract_markdown_links(text), expected_links)
+        expected_images = [("alt", "url")]
+        self.assertEqual(extract_markdown_images(text), expected_images)
+
+    def test_extract_markdown_links2(self):
+        text = "This is text with a link [to boot dev](https://www.boot.dev) and [to youtube](https://www.youtube.com/@bootdotdev)"
+        expected = [
+            ("to boot dev", "https://www.boot.dev"),
+            ("to youtube", "https://www.youtube.com/@bootdotdev"),
+        ]
+        self.assertEqual(extract_markdown_links(text), expected)
 
 
 if __name__ == "__main__":
