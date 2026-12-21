@@ -1,18 +1,25 @@
 import os
 import shutil
+import sys
+
 from generate_page import generate_pages_recursive
 
 STATIC_DIR = "./static"
-PUBLIC_DIR = "./public"
+PUBLIC_DIR = "./docs"
 CONTENT_DIR = "./content"
 TEMPLATE_PATH = "./template.html"
 
 
 def main() -> None:
+    """Usage: python main.py [basepath]"""
 
+    basepath = sys.argv[1] if len(sys.argv) > 1 else "/"
+
+    print("Copying files to public directory ...")
     copy_all_files(STATIC_DIR, PUBLIC_DIR, confirm=False)
 
-    generate_pages_recursive(CONTENT_DIR, TEMPLATE_PATH, PUBLIC_DIR)
+    print("Generating pages ...")
+    generate_pages_recursive(CONTENT_DIR, TEMPLATE_PATH, PUBLIC_DIR, basepath)
 
 
 def copy_all_files(src_dir: str, dest_dir: str, confirm: bool = False) -> None:
