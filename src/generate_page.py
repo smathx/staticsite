@@ -38,7 +38,7 @@ def generate_page(
 
     # replace path in href or src attributes with basepath value
     page = page.replace('href="/', f'href="{base_path}')
-    page = page.replace('src=/"', f'src="{base_path}')
+    page = page.replace('src="/', f'src="{base_path}')
 
     # create destination path and write generated page to destination file
     os.makedirs(os.path.dirname(dest_path), exist_ok=True)
