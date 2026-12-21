@@ -1,11 +1,19 @@
 import os
 import shutil
+from generate_page import generate_page
 
 
 def main() -> None:
     src_dir = "./static"
     dest_dir = "./public"
+
     copy_all_files(src_dir, dest_dir, confirm=False)
+
+    content_path = "./content/index.md"
+    template_path = "./template.html"
+    html_path = "./public/index.html"
+
+    generate_page(content_path, template_path, html_path)
 
 
 def copy_all_files(src_dir: str, dest_dir: str, confirm: bool = False) -> None:
