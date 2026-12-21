@@ -1,1 +1,1 @@
-python3 src/main.py "/smathx/staticsite/"
+python3 src/main.py "/staticsite/"
