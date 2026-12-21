@@ -1,19 +1,18 @@
 import os
 import shutil
-from generate_page import generate_page
+from generate_page import generate_pages_recursive
+
+STATIC_DIR = "./static"
+PUBLIC_DIR = "./public"
+CONTENT_DIR = "./content"
+TEMPLATE_PATH = "./template.html"
 
 
 def main() -> None:
-    src_dir = "./static"
-    dest_dir = "./public"
 
-    copy_all_files(src_dir, dest_dir, confirm=False)
+    copy_all_files(STATIC_DIR, PUBLIC_DIR, confirm=False)
 
-    content_path = "./content/index.md"
-    template_path = "./template.html"
-    html_path = "./public/index.html"
-
-    generate_page(content_path, template_path, html_path)
+    generate_pages_recursive(CONTENT_DIR, TEMPLATE_PATH, PUBLIC_DIR)
 
 
 def copy_all_files(src_dir: str, dest_dir: str, confirm: bool = False) -> None:
@@ -66,6 +65,7 @@ def copy_files(src_dir: str, dest_dir: str) -> None:
             continue
 
         elif os.path.isfile(src_path):
+            print(f"Copying file '{src_path}' to '{dest_path}'")
             shutil.copy2(src_path, dest_path, follow_symlinks=False)
         elif os.path.isdir(src_path):
             copy_files(src_path, dest_path)
